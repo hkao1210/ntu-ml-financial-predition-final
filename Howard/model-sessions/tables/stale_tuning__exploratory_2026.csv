@@ -1,0 +1,3 @@
+method,config,score_bps,accuracy,rows
+weighted_logistic,"{""C"":0.01,""method"":""weighted_logistic""}",12.065209772048856,0.5246540880503144,7950
+catboost_return,"{""depth"":7,""iterations"":100,""learning_rate"":0.04,""method"":""catboost_return""}",9.682734053451002,0.5252830188679245,7950
