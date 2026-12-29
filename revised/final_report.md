@@ -15,11 +15,11 @@ img { width: 100%; height: auto; }
 
 **台政胞交流會**   ·   NTU Machine Learning   ·   Final project survey   ·   December 2026
 
-**We recommend A + Plain for the contest objective.** It earned +0.237131 in replay, with 19 positive days out of 29. A estimates the share of stocks likely to rise. Plain ranks individual stocks by their probability of rising. The main caveat is that calling every stock down earned +0.187366 on its own.
+**We recommend A + Plain for the contest objective.** It earned +0.237131 in replay, with 19 positive days out of 29. A estimates the share of stocks likely to rise. Plain ranks individual stocks by their probability of rising. Calling every stock down earned +0.187366. That bearish backdrop makes the source of our gains as important as the total.
 
 ## 1. Problem and data
 
-We replayed each method on the same 50 stocks and 29 competition dates from November 16 to December 24 [1]. A correct call earns the absolute open-to-close return and a wrong call loses that amount. The contest sums daily averages. The team changed submissions during the contest, so the replay totals describe a single method used throughout and can differ from our official leaderboard score.
+Our main replay covers 50 stocks on 29 trading days from November 16 to December 24 [1]. We compare shorter runs only on common dates. The contest sums daily averages. Our team changed methods during the contest. Its internal log reports approximately +0.0300, pending verification against the official export. The +0.237131 figure assumes A + Plain every day.
 
 For adjusted open o and close c, let r = (c − o) / o. A binary call y earns (2y − 1) × r. We report cumulative scores in decimal units. One basis point (bp) equals 0.0001. A 5% move therefore counts as much as ten 0.5% moves.
 
@@ -39,6 +39,10 @@ We rejected duplicate keys and excluded rows with missing or nonpositive adjuste
 **Linear and tree benchmarks.** We fitted on January 2, 2020 through August 12, 2026, then used August 13–November 13 (62 sessions) for selection and scaling. The short-window tree refitted daily. The pooled pipeline moved to weekly updates from November 30. We excluded holiday placeholders (−1), rebuilt adjusted prices from consecutive close ratios and recalculated indicators across file boundaries. Taiwan inputs ended at the previous close. US inputs used the latest completed session before the deadline.
 
 **Sequence and relative-strength tests.** These used daily refits for short replays. Their results help explain failure modes. Different training dates and update schedules prevent a controlled comparison across all three studies.
+
+
+
+**Scope.** We compare the team’s documented pipelines. The recommendation covers the finalists we analyzed for market exposure and stock selection. We excluded exploratory runs without comparable diagnostics.
 
 <div style="break-before:page;page-break-before:always"></div>
 
@@ -63,19 +67,28 @@ Each branch averaged seeds 42, 101, 202, 303 and 404. LightGBM used 200 rounds, 
 
 The selector switched to M19 when volatility rose, futures weakened and M19 called at most 15 stocks up. This could limit losses during persistent declines. We found two disputed totals. The regime selector’s daily entries sum to +0.1952 against +0.1896 reported. The panic model M19 sums to −0.0066 against +0.0030. Both gaps exceed the rounding allowance of 0.0015. Original prediction files would resolve them.
 
+
+### Linear and rolling benchmarks
+
+| Pipeline | Aug 13–Nov 13 | Nov 16–Dec 24 | Interpretation |
+|---|---:|---:|---|
+| Raw logistic (M01) | −0.0373 | +0.1902 | Just 0.1 up calls per day in contest |
+| Quantile logistic (M11) | +0.1070 | +0.0265 | Stable exposure, weak timing |
+| Rolling trees (M08) | +0.0491 | +0.0474 | Fast adaptation, little history |
+
 <div style="break-before:page;page-break-before:always"></div>
 
 ## 2. Machine learning approaches continued
 
 ### Can recent sequences improve timing?
 
-We trained an LSTM on ten-session sequences and tested a hybrid with a three-state filtered hidden Markov model. The hybrid earned 99.25 bp per day on November 9–13. Across October 1–November 13 it earned only 9.42 bp, behind the rolling stock mean at 21.79 bp. It then lost 107.88 bp per day on November 16–20. A short winning streak gave little guidance about the following week.
+We trained an LSTM on ten-session sequences and tested a hybrid with a three-state filtered hidden Markov model. The hybrid earned 99.25 bp per day on November 9–13. Across October 1–November 13 it earned only 9.42 bp, behind the rolling stock mean at 21.79 bp. It then lost 107.88 bp per day on November 16–20. All 29 October–November practice fits hit the HMM iteration limit. This weakens the case for reliable state estimates.
 
 ### Can we separate relative strength from market exposure?
 
-We trained classifiers to beat the daily median, weighting recent observations and larger deviations more heavily. We standardized stock logits across names each day and added 0.40 times a clipped logistic market forecast. We subtracted 0.30 times the mean standardized upper shadow, prior close-to-close return and ATR, then called positive scores up.
+CatBoost XS and other classifiers learned to beat the daily median, weighting recent observations and larger deviations more heavily. We standardized stock logits across names each day and added 0.40 times a clipped logistic market forecast. We subtracted 0.30 times the mean standardized upper shadow, prior close-to-close return and ATR, then called positive scores up.
 
-A nine-setting search on the second half of 2024 through 2025 raised the ensemble from 9.95 bp per day for stock ranking alone to 11.35 with the market term and 11.41 with both terms. The reversal adjustment contributed just 0.06 bp. We therefore tested the market and stock decisions separately in our final comparison.
+A nine-setting search on the second half of 2024 through 2025 raised the ensemble from 9.95 bp per day for stock ranking alone to 11.35 with the market term and 11.41 with both terms. The reversal adjustment added just 0.06 bp. In a separate CatBoost check, depths 3, 4 and 5 earned 10.27, 11.26 and 10.53 bp respectively (seed 2026).
 
 ### Inputs for the six breadth and ranking combinations
 
@@ -128,27 +141,27 @@ Only 11 stocks rose. Production started each stock 1.73 percentage points above 
 
 ### Training and computation
 
-All six approaches use standardized linear models [2]. Ridge penalties equal 0.25 times the training row count. The stock scaling factor is the ratio of the binary and return models’ within-day root mean square deviations. A uses multinomial logistic regression. Plain and B use binary logistic regression on the assigned stocks. All logistic fits use L2 regularization, C = 0.01 and up to 500 iterations. B weights each example by |r| divided by training mean |r|.
+All six configurations use standardized linear models [2]. Ridge penalties equal 0.25 times the training row count. The stock scaling factor is the ratio of the binary and return models’ within-day root mean square deviations. A uses multinomial logistic regression. Plain and B use binary logistic regression on the assigned stocks. These logistic fits use L2 regularization, C = 0.01 and up to 500 iterations. B weights each example by |r| divided by training mean |r|.
 
 The direct model is easiest to audit. A adds five class probabilities and Plain adds one stock classifier. With *n* stocks, scoring grows linearly and sorting takes O(n log n). We would track rally recall, selloff losses and the effect of manual decisions separately before expanding use.
 
 ### When to review the allocation
 
-We held production’s forecasts and ordering fixed and changed only how many stocks received up calls. On the 12 days its market forecast was wrong, rounding expected breadth times 50 won eight days and earned +0.015990. The usual rule won one and lost 0.094435. Over all 29 days the conservative rule earned only +0.050171 versus +0.170253. It surrendered substantial gains when the forecast was right.
+Keeping production’s forecasts and ranks fixed, we rounded 50 times expected breadth to set the up count. On 12 wrong-direction days this earned +0.015990 versus −0.094435. Across all days it earned only +0.050171 versus +0.170253. Limiting exposure sacrificed gains when the forecast was right.
 
 <div style="break-before:page;page-break-before:always"></div>
 
 ## 3. Results and model selection
 
-**A + Plain earned the highest contest score and won the most days.** Production led the earlier test. We compare models within each window because the two periods differ in length and volatility.
+**A + Plain led the six configurations in the contest replay.** Production led the earlier test. Each row below pairs one market forecast with one stock ranking.
 
 ![Comparison of six approaches on pre-contest and contest scores](report_figures/experiments.svg)
 
 **Figure 1.** Cumulative scores on 208 pre-contest days in 2026 and 29 contest days. The lower three rows replace direct breadth regression with A. That change helped every stock ranker during the contest.
 
-### Contest performance
+### How the six configurations differ
 
-| Approach | Score | Wins / 29 | Accuracy | Drawdown | Top-five hits |
+| Configuration | Score | Wins / 29 | Accuracy | Drawdown | Top-five hits |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Production | +0.170253 | 15 | 55.86% | 0.036500 | 79/145 |
 | Plain | +0.155580 | 15 | 54.90% | 0.034435 | 82/145 |
@@ -164,63 +177,66 @@ Wins are positive days. Accuracy covers all 1,450 calls. Drawdown is the largest
 
 Switching from production to A added 0.057413 of the 0.066878 improvement. Plain then added 0.009465. With direct breadth regression, Plain instead cost 0.014673. The market forecast determines where the cutoff falls and which ranking mistakes matter.
 
-A + B got more calls and more large moves right than A + Plain. It still earned less because the size of each mistake matters. On December 9 production got 26 calls right but missed gains of 12.16% and 8.00% in 2345 and 8069. Correcting those two calls alone would have changed −0.005440 into approximately +0.002625.
+A + B got more calls and more large moves right. It earned less because the size of each mistake matters.
+
+| Market forecast | Return ridge | Logistic | Weighted logistic |
+|---|---|---|---|
+| Direct breadth | Production | Plain | B |
+| Five return classes | A | A + Plain | A + B |
 
 <div style="break-before:page;page-break-before:always"></div>
 
-## 3. What survived a change of market?
+## 3. How the team’s models compare
 
-### Independent benchmarks on the same 29 dates
+### Matched replay · November 16 to December 4
 
-| Pipeline | Aug 13–Nov 13 | Nov 16–Dec 24 | Main trade-off |
-|---|---:|---:|---|
-| Raw logistic (M01) | −0.0373 | +0.1902 | Just 0.1 up calls per day in contest |
-| Quantile logistic (M11) | +0.1070 | +0.0265 | Stable exposure, weak timing |
-| Rolling trees (M08) | +0.0491 | +0.0474 | Fast adaptation, little history |
-| Pooled trees (M12) | +0.1650 | +0.0968 | Diversification, more fitting cost |
-| Overnight M16, squared loss | +0.1969 | +0.1024 | Depends on timely futures data |
-| Overnight M16, weighted loss | +0.2106 | +0.0885 | Better validation, weaker replay |
+CatBoost XS ends on December 4. We restricted the methods below to the same 15 dates and 750 calls. The first two score columns show cumulative contributions. Daily means use all 15 dates. We classified sessions after the close using the 50 stocks’ mean return.
 
-These cumulative scores use the team experiment log’s precision. M01 beat every tree in the contest despite losing in validation. M16’s weighted loss also reversed its lead. The research question is whether a model can change exposure at the right time.
+| Pipeline | Selloffs (7) | Rallies (3) | Mean bp/day | Wins / 15 |
+|---|---:|---:|---:|---:|
+| M12 | +0.0556 | +0.0146 | 52.07 | 9 |
+| M16-MSE | +0.0786 | +0.0143 | 60.73 | 11 |
+| M16-WLL | +0.0759 | +0.0076 | 58.07 | 10 |
+| CatBoost XS | +0.0816 | +0.0036 | 62.87 | 11 |
+| Production | +0.1089 | +0.0142 | 78.31 | 9 |
+| A + Plain | +0.1516 | -0.0081 | 92.86 | 10 |
+| Always down | +0.2054 | -0.0631 | 94.84 | 9 |
 
-### One rally can change the winner
+CatBoost XS and M16-MSE each won one more day than A + Plain. A + Plain earned 29.99 bp more per day than CatBoost XS. Its selloff advantage (+0.0700) covered the rally shortfall (−0.0117). Always down beat both on average. This window rewards sustained bearish exposure and gives us only three rallies to evaluate recovery.
 
-On November 16–27 weighted CatBoost beat always down by 23.53 bp per day. On November 23 it called all 50 stocks up, gaining 505.03 bp relative to always down. Excluding that date as a sensitivity check reverses the result to 121.25 versus 151.23 bp per day. The model made identical calls across all stocks on 11 of 12 dates through December 1.
+### Full replay · November 16 to December 24
 
-On November 16–December 4 the relative-strength CatBoost won 11 of 15 days, versus nine for always down. Yet it averaged 62.87 versus 94.84 bp per day. More frequent wins did not compensate for smaller gains. The sequence and relative-strength runs end too early for inclusion in the full-period ranking.
+| Pipeline | Selloffs (13) | Rallies (7) | Total | Wins / 29 | Drawdown |
+|---|---:|---:|---:|---:|---:|
+| M12 | +0.0670 | +0.0140 | +0.0968 | 16 | 0.0159 |
+| M16-MSE | +0.0906 | +0.0108 | +0.1023 | 17 | 0.0166 |
+| M16-WLL | +0.0702 | +0.0065 | +0.0884 | 15 | 0.0126 |
+| Production | +0.1401 | +0.0541 | +0.1703 | 15 | 0.0365 |
+| A + Plain | +0.2615 | -0.0111 | +0.2371 | 19 | 0.0208 |
+| Always down | +0.3187 | -0.1361 | +0.1874 | 17 | 0.0438 |
 
-### What the team submitted
+Totals include nine other days. In the shorter window five other days enter the mean. M12 and M16 use daily logs rounded to 0.01 percentage point. Summing these yields +0.1023 and +0.0884 for M16 versus +0.1024 and +0.0885 in the original summaries. Training schedules differ across pipelines.
 
-The mixed submission log reports about +0.0300 across 29 days. Summing the printed daily results gives +0.0302, consistent with rounding. This is a team record, pending verification against the official export. The +0.237131 replay assumes A + Plain every day.
+**Why the choice depends on the objective.** M16-MSE earned a positive score in both extremes and M16-WLL had the smallest drawdown. Weighted loss led squared loss in August–November validation (+0.2106 versus +0.1969), then fell behind. We favor A + Plain for cumulative score. Its selloff gains outweighed its rally losses.
 
-### Where the final pair gained ground
-
-| Realized move | Days | Production | A + Plain | Always down |
-| --- | ---: | ---: | ---: | ---: |
-| Selloff | 13 | +0.140115 | +0.261542 | +0.318670 |
-| Rally | 7 | +0.054145 | −0.011077 | −0.136098 |
-| Other | 9 | −0.024008 | −0.013335 | +0.004794 |
-| **Total** | **29** | **+0.170253** | **+0.237131** | **+0.187366** |
-
-
-The replay lead of 0.066878 over production had a descriptive 95% interval of −0.0122 to +0.1513 (paired circular bootstrap, five-day blocks, 20,000 draws, seed 20261228). This resampling measures sensitivity to dates and cannot remove model selection bias.
+The lead over production was +0.066878. A paired circular bootstrap gave a descriptive 95% interval of −0.0122 to +0.1513 (five-day blocks, 20,000 draws, seed 20261228). The interval includes zero and cannot account for model selection.
 
 <div style="break-before:page;page-break-before:always"></div>
 
 ## 4. Final recommendation and limits
 
-**Choose A + Plain for the contest.** It had a smaller drawdown than production. Its weakness is a broad rally. On December 21 it called all 50 down, 35 rose and it lost 0.010433.
+**Choose A + Plain for cumulative score among the surveyed finalists.** M16 offered smaller drawdowns and CatBoost XS won more often on shared dates. A + Plain earned more per day than either on those dates.
 
-![Cumulative scores for A + Plain, production and always down](report_figures/trajectory.svg)
+![Cumulative scores for A + Plain, production, M16-MSE and always down](report_figures/trajectory.svg)
 
 **Figure 2.** Cumulative scores from November 16 through December 24.
 
-A + Plain beat always down by 0.049765, largely by limiting losses on rebounds. Relative to production it gained 0.121427 on selloffs and gave back 0.054549 elsewhere. Averaging the rally and selloff daily means with equal weight gives **92.68 basis points for A + Plain and 92.57 for production**. The lead nearly disappears.
+A + Plain beat always down by 0.049765, largely by limiting rebound losses. Giving rally and selloff daily means equal weight leaves A + Plain at 92.68 bp versus 92.57 for production. The bearish mix explains much of the lead.
 
 
 A + Plain called 384 stocks up versus production’s 742. Market exposure earned +0.243387 and stock selection cost 0.006256. For k up calls and daily mean return m, exposure contributes (2k/50 − 1)m. Selection is the remainder. Plain reduced A’s selection loss from 0.015721.
 
-Production led on 67 earlier volatile bearish days (+0.166629 versus +0.153381). We had seen 28 contest outcomes by model selection. On the remaining day, December 24, A + Plain called two up against 25 rises and lost 0.005519. One fresh day cannot settle the comparison.
+Production led on 67 earlier volatile bearish days (+0.166629 versus +0.153381). We saw 28 outcomes before selection. On the one remaining day A + Plain lost 0.005519.
 
 **Next test.** Before 09:00, flag extreme allocations from near-neutral forecasts. Record any manual change and score both versions on fresh days.
 
@@ -228,9 +244,10 @@ Production led on 67 earlier volatile bearish days (+0.166629 versus +0.153381).
 
 | Member | Responsibilities | Share |
 |---|---|---|
-| Daniel | &nbsp; | &nbsp; |
-| Howard | &nbsp; | &nbsp; |
-| &nbsp; | &nbsp; | &nbsp; |
+| 莊竣堯 | Breadth forecasts, stock ranking and allocation tests | 25% |
+| 高煜皓 | Sequence models, CatBoost XS and matched score checks | 25% |
+| 田哲宇 | Market data alignment, tree ensembles and automation | 25% |
+| 趙晉廷 | Data preprocessing, baseline selection and report writing | 25% |
 
 [1] H.-T. Lin, NTU ML (2026), Final Project, pp. 1–4. [Data](https://final.html2026.csie.org/) and [TAIFEX](https://www.taifex.com.tw/). [2] Pedregosa et al., [scikit-learn](https://jmlr.org/papers/v12/pedregosa11a.html), JMLR 2011 (1.8.0), [NumPy](https://numpy.org/) 2.4.4 and [SciPy](https://scipy.org/) 1.17.1.
 
