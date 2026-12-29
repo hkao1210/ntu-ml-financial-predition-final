@@ -244,9 +244,9 @@ Production led on 67 earlier volatile bearish days (+0.166629 versus +0.153381).
 
 | Member | Responsibilities | Share |
 |---|---|---|
-| 莊竣堯 | Breadth forecasts, stock ranking and allocation tests | 25% |
-| 高煜皓 | Sequence models, CatBoost XS and matched score checks | 25% |
-| 田哲宇 | Market data alignment, tree ensembles and automation | 25% |
+| 莊竣堯 | Market breadth, ranking and allocation (Production, A + Plain, A + B) | 25% |
+| 高煜皓 | Sequence and relative-strength models (LSTM, HMM–LSTM, CatBoost XS), matched comparisons | 25% |
+| 田哲宇 | Data alignment, tree ensembles and automation (M12, M16-MSE, M16-WLL) | 25% |
 | 趙晉廷 | Data preprocessing, baseline selection and report writing | 25% |
 
 [1] H.-T. Lin, NTU ML (2026), Final Project, pp. 1–4. [Data](https://final.html2026.csie.org/) and [TAIFEX](https://www.taifex.com.tw/). [2] Pedregosa et al., [scikit-learn](https://jmlr.org/papers/v12/pedregosa11a.html), JMLR 2011 (1.8.0), [NumPy](https://numpy.org/) 2.4.4 and [SciPy](https://scipy.org/) 1.17.1.
