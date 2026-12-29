@@ -79,17 +79,19 @@ M01 averaged just 0.1 up calls per day in the contest. It scored −0.0373 in va
 
 ### Can recent sequences improve timing?
 
-We trained an LSTM on ten-session sequences and tested a hybrid with a three-state filtered hidden Markov model. The hybrid earned 99.25 bp per day on November 9–13. Across October 1–November 13 it earned only 9.42 bp, behind the rolling stock mean at 21.79 bp. It then lost 107.88 bp per day on November 16–20. All 29 October–November practice fits hit the HMM iteration limit. This weakens the case for reliable state estimates.
+We tested ten-session LSTM sequences with and without a three-state filtered hidden Markov model. The hybrid earned 99.25 bp/day on November 9–13, but only 9.42 over October 1–November 13 versus 21.79 for a rolling stock mean. All 29 HMM fits hit the iteration cap. The hybrid then lost 107.88 bp/day on November 16–20.
 
-### Measuring the value of a market forecast
+### Was the error in timing or stock selection?
 
-Instead of asking one model to time the market and pick stocks, we tested each task separately. The CatBoost, LSTM and HMM–LSTM relative-strength variants (XS) learned to beat the daily median, weighting recent observations and larger deviations more heavily. We standardized stock logits across names each day and added 0.40 times a clipped logistic market forecast. We subtracted 0.30 times the mean standardized upper shadow, prior close-to-close return and ATR, then called positive scores up.
+Did the hybrid miss a market move or pick the wrong stocks? To isolate stock selection, we trained CatBoost, LSTM and HMM–LSTM to predict which stocks would beat the daily median, weighting by absolute excess return and recency. We standardized their logits across stocks each day to measure relative strength (XS).
 
-A nine-setting search on the second half of 2024 through 2025 raised the ensemble from 9.95 bp per day for stock ranking alone to 11.35 with the market term and 11.41 with both terms. The reversal adjustment added just 0.06 bp. In a separate CatBoost check, depths 3, 4 and 5 earned 10.27, 11.26 and 10.53 bp respectively (seed 2026).
+We called a stock up when XS + 0.40 × clipped market logit − 0.30 × reversal score exceeded zero. Logistic regression supplied the market logit. Reversal averaged standardized upper shadow, prior close-to-close return and ATR.
+
+We tested nine weight pairs in three expanding-window half-year folds (July 2024–December 2025). A linear, CatBoost, histogram boosting and HMM–LSTM ensemble earned 9.95 bp/day with XS alone, 11.35 with the market term and 11.41 with both. We applied the same weights to each model.
 
 ### Inputs for a controlled comparison
 
-The market term contributed more than the reversal adjustment. To isolate its effect, we gave two market models and three stock rankers the same inputs within each task.
+Market timing added 1.40 bp/day versus 0.06 for reversal. We next varied each forecast separately.
 
 **Stock inputs.** We ranked seven signals across eligible stocks using five completed sessions.
 
@@ -104,9 +106,9 @@ The market term contributed more than the reversal adjustment. To isolate its ef
 
 For rank *j* among *n* eligible names from the 100-stock universe, we used (j − 0.5) / n − 0.5 and averaged ties. Missing volume or flow inputs mapped to zero. A stock lacking a complete price history received no individual adjustment. The return ridge used all eligible names. The two logistic stock classifiers trained on assigned names only.
 
-**Market inputs.** For the assigned stocks, we use the latest mean intraday return, its 3-, 10- and 30-day averages, five-day declining share, 20-day mean absolute market return floored at 0.4%, latest median opening gap, its five-day mean and five-day mean median upper wick. Individual gaps are clipped to ±15% before aggregation.
+**Market inputs.** For the 50 stocks we use mean intraday returns over 1, 3, 10 and 30 days, five-day declining share, 20-day mean absolute market return (floor 0.4%), median gap (individual gaps capped at ±15%) and five-day averages of median gap and median upper wick.
 
-We add TAIEX log returns over 1, 5 and 20 sessions and log drawdown from its 20-day peak, KOSPI log returns over 1 and 5 sessions, one-period log changes in Nasdaq, S&P 500 and VIX, and log VIX relative to its 60-reading median. We use positive index levels strictly before the target date. Each market feature is clipped at its training 1st and 99th percentiles.
+From prior positive levels we compute log returns for TAIEX (1/5/20 days), KOSPI (1/5), Nasdaq, S&P 500 and VIX (1), TAIEX log drawdown from its 20-day peak and log VIX relative to its 60-reading median. We clip market inputs at training percentiles 1 and 99.
 
 <div style="break-before:page;page-break-before:always"></div>
 
@@ -196,7 +198,7 @@ The relative-strength models (XS) end on December 4. We compare 750 calls each. 
 | **A + Plain** | +0.1516 | -0.0081 | 92.86 | 10 |
 | Always down | +0.2054 | -0.0631 | 94.84 | 9 |
 
-CatBoost XS led the three relative-strength models. It and M16-MSE each won one more day than A + Plain. A + Plain earned 29.99 bp more per day than CatBoost XS, mostly on selloffs. Always down led over these 15 days.
+CatBoost XS and M16-MSE each won one more day than A + Plain, which earned 29.99 bp/day more than CatBoost XS. Always down led. In selection, CatBoost averaged three seed probabilities (11.17 bp/day). Depths 3, 4 and 5 earned 10.27, 11.26 and 10.53 bp/day with seed 2026.
 
 ### All 29 sessions · November 16 to December 24
 
@@ -222,19 +224,21 @@ The A + Plain lead over production was +0.066878. A paired circular bootstrap ga
 
 ## 7. Recommendation and limits
 
-**Choose A + Plain for cumulative score among the surveyed finalists.** CatBoost XS won more often on shared dates and M16 limited drawdowns. A + Plain earned more per day than either. The question is how much of that lead would survive a different market.
+**Choose A + Plain for cumulative score among the finalists.** It earned more per day on shared dates than CatBoost XS or M16. CatBoost XS won more often and M16 limited drawdowns.
 
 ![Cumulative scores for A + Plain, production, M16-MSE and always down](report_figures/trajectory.svg)
 
 **Figure 2.** Cumulative replay scores, November 16 to December 24.
 
-A + Plain beat always down by 0.049765, largely by limiting rebound losses. Giving rally and selloff daily means equal weight leaves A + Plain at 92.68 bp versus 92.57 for production. The bearish mix explains much of the lead.
+**One rally accounted for 89% of the lead over always down.** On December 16, A + Plain called 41 stocks up and earned +0.014957 versus −0.029358 for always down. Removing that day cuts the 29-day advantage from +0.049765 to +0.005450.
+
+Giving rallies and selloffs equal weight also narrows the gap with production. Their daily means are 92.68 bp for A + Plain and 92.57 for production.
 
 A + Plain called 384 stocks up versus production’s 742. Market exposure earned +0.243387 and stock selection cost 0.006256. For k up calls and daily mean return m, exposure contributes (2k/50 − 1)m. Selection is the remainder. Plain reduced A’s selection loss from 0.015721.
 
 Production led on 67 earlier volatile bearish days (+0.166629 versus +0.153381). We selected A + Plain after reviewing 28 contest days. It lost 0.005519 on the remaining day.
 
-**What we learned.** A near-neutral forecast can still trigger dozens of up calls. We would review extreme allocations before 09:00, document any adjustment and score both versions on fresh days. The replay cannot establish whether manual changes help.
+**Next test.** Review extreme allocations before 09:00 and record both versions. Only fresh results can tell us whether manual adjustments help.
 
 ### Team contributions and references
 
