@@ -19,7 +19,7 @@ img { width: 100%; height: auto; }
 
 **台胞政交流會**   ·   NTU Machine Learning   ·   Final project survey   ·   December 2026
 
-**Official Phase 2 result — +0.031513, 90th place.** Losses on November 19 and 20 erased our first three days of gains. As selloffs continued, we revised how we translated forecasts into up calls. Our official score reflects those changing strategies.
+**Official Phase 2 result — +0.031513 (64th among active teams; 90th overall including forced all-down entries).** Losses on November 19 and 20 erased our first three days of gains. As selloffs continued, we revised how we translated forecasts into up calls. Our official score reflects those changing strategies.
 
 **Our recommendation is A + Plain, selected retrospectively after reviewing 28 contest sessions.** Replayed from day one, it scored +0.237131 and won 19 of 29 days, losing 0.005519 on the remaining session. Calling every stock down earned +0.187366. That raised our central question: how much came from picking stocks, and how much from anticipating a broad decline?
 
