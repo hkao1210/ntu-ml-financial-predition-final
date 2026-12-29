@@ -15,11 +15,13 @@ img { width: 100%; height: auto; }
 
 **台政胞交流會**   ·   NTU Machine Learning   ·   Final project survey   ·   December 2026
 
-**We recommend A + Plain for the contest objective.** It earned +0.237131 in replay, with 19 positive days out of 29. A estimates the share of stocks likely to rise. Plain ranks individual stocks by their probability of rising. Calling every stock down earned +0.187366. That bearish backdrop makes the source of our gains as important as the total.
+**Official Phase 2 result — +0.031513, 90th place.** Losses on November 19 and 20 erased our first three days of gains. As selloffs continued, we revised how we translated forecasts into up calls. Our official score reflects those changing strategies.
+
+**A + Plain replay — +0.237131, 19 positive days out of 29.** We recommend this method for cumulative score. A forecasts the share of stocks likely to rise. Plain ranks them by their probability of rising. The replay applies this final method from day one. The bearish market mattered greatly. Calling every stock down earned +0.187366.
 
 ## 1. Problem and data
 
-Our main replay covers 50 stocks on 29 trading days from November 16 to December 24 [1]. We compare shorter runs only on common dates. The contest sums daily averages. Our team changed methods during the contest. Its internal log reports approximately +0.0300, pending verification against the official export. The +0.237131 figure assumes A + Plain every day.
+The contest sums daily averages for 50 stocks from November 16 to December 24 [1]. We compare shorter runs only on common dates.
 
 For adjusted open o and close c, let r = (c − o) / o. A binary call y earns (2y − 1) × r. We report cumulative scores in decimal units. One basis point (bp) equals 0.0001. A 5% move therefore counts as much as ten 0.5% moves.
 
@@ -34,7 +36,7 @@ We rejected duplicate keys and excluded rows with missing or nonpositive adjuste
 
 ### Three tests with different histories
 
-**Breadth models.** We fitted on the previous 504 eligible sessions. Historical tests refitted monthly. Contest parameters stayed frozen after November 13, while each new day’s features used only earlier dates. We excluded later price rows from evaluation. Training-only scaling and clipping prevented future values from setting the feature ranges. Revised historical snapshots can still differ from what was available before an actual deadline.
+**Breadth models.** Historical tests used 504 sessions and monthly refits. We trained A + Plain on the 504 eligible sessions through November 13, excluding all contest days. Model parameters, scaling and clipping limits stayed fixed. Daily inputs used earlier dates only. Revised archives may differ from original releases.
 
 **Linear and tree benchmarks.** We fitted on January 2, 2020 through August 12, 2026, then used August 13–November 13 (62 sessions) for selection and scaling. The short-window tree refitted daily. The pooled pipeline moved to weekly updates from November 30. We excluded holiday placeholders (−1), rebuilt adjusted prices from consecutive close ratios and recalculated indicators across file boundaries. Taiwan inputs ended at the previous close. US inputs used the latest completed session before the deadline.
 
@@ -236,9 +238,9 @@ A + Plain beat always down by 0.049765, largely by limiting rebound losses. Givi
 
 A + Plain called 384 stocks up versus production’s 742. Market exposure earned +0.243387 and stock selection cost 0.006256. For k up calls and daily mean return m, exposure contributes (2k/50 − 1)m. Selection is the remainder. Plain reduced A’s selection loss from 0.015721.
 
-Production led on 67 earlier volatile bearish days (+0.166629 versus +0.153381). We saw 28 outcomes before selection. On the one remaining day A + Plain lost 0.005519.
+Production led on 67 earlier volatile bearish days (+0.166629 versus +0.153381). We selected A + Plain after reviewing 28 contest days. It lost 0.005519 on the remaining day.
 
-**Next test.** Before 09:00, flag extreme allocations from near-neutral forecasts. Record any manual change and score both versions on fresh days.
+**What we learned.** A near-neutral forecast can still trigger dozens of up calls. We would review extreme allocations before 09:00, document any adjustment and score both versions on fresh days. The replay cannot establish whether manual changes help.
 
 ## 5. Team workload and references
 
