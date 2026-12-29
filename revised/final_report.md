@@ -17,11 +17,11 @@ img { width: 100%; height: auto; }
 
 # Predicting Taiwan stocks before the open
 
-**台政胞交流會**   ·   NTU Machine Learning   ·   Final project survey   ·   December 2026
+**台胞政交流會**   ·   NTU Machine Learning   ·   Final project survey   ·   December 2026
 
 **Official Phase 2 result — +0.031513, 90th place.** Losses on November 19 and 20 erased our first three days of gains. As selloffs continued, we revised how we translated forecasts into up calls. Our official score reflects those changing strategies.
 
-**Our recommendation is A + Plain.** When we replayed it from day one, it scored +0.237131 and won 19 of 29 days. Calling every stock down earned +0.187366. That raised the central question of our study. How much did we earn by picking stocks, and how much by anticipating a broad decline?
+**Our recommendation is A + Plain, selected retrospectively after reviewing 28 contest sessions.** Replayed from day one, it scored +0.237131 and won 19 of 29 days, losing 0.005519 on the remaining session. Calling every stock down earned +0.187366. That raised our central question: how much came from picking stocks, and how much from anticipating a broad decline?
 
 ## 1. Scoring and evaluation design
 
@@ -37,7 +37,7 @@ We rejected duplicate keys and excluded rows with missing or nonpositive adjuste
 
 ### How we kept training and evaluation in time order
 
-**Linear and tree benchmarks.** We fitted on January 2, 2020 through August 12, 2026, then used August 13–November 13 (62 sessions) for selection and scaling. The short-window tree refitted daily. The pooled pipeline moved to weekly updates from November 30. We excluded holiday placeholders (−1), rebuilt adjusted prices from consecutive close ratios and recalculated indicators across file boundaries. Taiwan inputs ended at the previous close. US inputs used the latest completed session before the deadline.
+**Linear and tree benchmarks.** We fitted on January 2, 2020 through August 12, 2026 (160,344 rows), then used August 13–November 13 (62 sessions) for selection and scaling. The short-window tree refitted daily; the pooled pipeline updated weekly from November 30. Daily updates came from TWSE/TPEx closes and institutional flows, Yahoo Finance US series (`^SOX`, `TSM`, `TWD=X`) and TAIFEX futures (including the 15:00–05:00 night session). We excluded holiday placeholders (−1), rebuilt adjusted prices from close ratios and recalculated indicators across file boundaries. Taiwan and Asian inputs ended at the previous close; US and night-session inputs used the latest session completed by 05:00 Taipei time without double-lagging.
 
 **Sequence and relative-strength tests.** These used daily refits for short replays. Their results help explain failure modes. Different training dates and update schedules prevent a controlled comparison across all three studies.
 
@@ -67,7 +67,7 @@ Each branch averaged seeds 42, 101, 202, 303 and 404. LightGBM used 200 rounds, 
 
 ### Can we switch models during a selloff?
 
-We also tested a rule that switched to M19 when volatility rose, futures weakened and M19 called at most 15 stocks up. We excluded both from model selection. Daily scores sum to +0.1952 for the selector and −0.0066 for M19, versus reported totals of +0.1896 and +0.0030. Both gaps exceed the rounding allowance of 0.0015.
+We also tested a panic-regime rule switching to M19—a 29-feature classifier with bidirectional monotone constraints (blocking VIX dip-buying) and a 60-session rolling-median cutoff allowing 0–50 up calls—when VIX spiked, night futures weakened and M19 called at most 15 stocks up. Because its summary table mixed offline replays with late-stage live logs (printed two-decimal daily sums of +0.1952 and −0.0066 differed from unrounded totals of +0.1896 and +0.0030 beyond the 0.0015 rounding bound), we excluded both from finalist selection.
 
 ### What the baseline revealed
 
@@ -83,11 +83,11 @@ We tested ten-session LSTM sequences with and without a three-state filtered hid
 
 ### Was the error in timing or stock selection?
 
-Did the hybrid miss a market move or pick the wrong stocks? To isolate stock selection, we trained CatBoost, LSTM and HMM–LSTM to predict which stocks would beat the daily median, weighting by absolute excess return and recency. We standardized their logits across stocks each day to measure relative strength (XS).
+Did the hybrid miss a market move or pick the wrong stocks? To isolate stock selection, we trained CatBoost (depth 4, three-seed mean over 2026–2028), LSTM and HMM–LSTM to predict returns above the daily median, weighting examples by clipped absolute excess return with a 730-day recency half-life. Daily standardized logits measured relative strength (XS); revised HMM fits converged with matrix warnings.
 
 We called a stock up when XS + 0.40 × clipped market logit − 0.30 × reversal score exceeded zero. Logistic regression supplied the market logit. Reversal averaged standardized upper shadow, prior close-to-close return and ATR.
 
-We tested nine weight pairs in three expanding-window half-year folds (July 2024–December 2025). A linear, CatBoost, histogram boosting and HMM–LSTM ensemble earned 9.95 bp/day with XS alone, 11.35 with the market term and 11.41 with both. We applied the same weights to each model.
+We tested nine weight pairs across three expanding half-year folds (July 2024–December 2025; 18,389 selection and 4,750 January–May 2026 holdout stock-days). A linear, CatBoost, histogram boosting and HMM–LSTM ensemble earned 9.95 bp/day with XS alone, 11.35 with the market term and 11.41 with both. We applied the same weights to each model.
 
 ### Inputs for a controlled comparison
 
@@ -138,7 +138,7 @@ Only 11 stocks rose. Production started each stock 1.73 percentage points above 
 
 All six configurations use standardized linear models [2]. Ridge penalties equal 0.25 times the training row count. The stock scaling factor is the ratio of the binary and return models’ within-day root mean square deviations. A uses multinomial logistic regression. Plain and B use binary logistic regression on the assigned stocks. These logistic fits use L2 regularization, C = 0.01 and up to 500 iterations. B weights each example by |r| divided by training mean |r|.
 
-Direct regression is easiest to audit. A adds five probabilities and Plain adds a classifier. Scoring takes O(n) for n stocks and sorting takes O(n log n).
+Direct regression is easiest to audit; A adds five class probabilities and Plain adds one classifier. Across families, linear breadth-and-ranking pipelines fit in ~1–2 s and infer in <2 ms/day, scaling in O(n log n) for n stocks. Rolling 20-session XGBoost (M08) refits daily in 64 ms. Pooled 20-tree ensembles (M12, M16) train in ~25 s weekly and infer in ~3.5 ms from cached weights with a fixed model count—avoiding the O(n) maintenance and small-sample selection bias of per-stock routers—whereas daily refitted LSTM and HMM–LSTM incur the highest compute cost and convergence risk.
 
 ### The cost of limiting exposure
 
@@ -157,7 +157,7 @@ December 18 illustrates a single day. Across the contest, we held the cutoff fix
 
 ![Comparison of six approaches on pre-contest and contest scores](report_figures/experiments.svg)
 
-**Figure 1.** Production led over 208 earlier sessions in 2026. In the 29-day contest, switching to A improved every ranking method.
+**Figure 1.** Production led over 208 pre-contest sessions in 2026, whereas A + Plain led the 29-day contest replay (selected retrospectively after 28 sessions); switching to A improved every stock ranker during the selloff.
 
 ### Contest results across the six combinations
 
@@ -236,9 +236,9 @@ Giving rallies and selloffs equal weight also narrows the gap with production. T
 
 A + Plain called 384 stocks up versus production’s 742. Market exposure earned +0.243387 and stock selection cost 0.006256. For k up calls and daily mean return m, exposure contributes (2k/50 − 1)m. Selection is the remainder. Plain reduced A’s selection loss from 0.015721.
 
-Production led on 67 earlier volatile bearish days (+0.166629 versus +0.153381). We selected A + Plain after reviewing 28 contest days. It lost 0.005519 on the remaining day.
+Production led on 67 earlier volatile bearish days (+0.166629 versus +0.153381), and A + Plain lost money on contest rallies (−0.0111). If markets shift back to rising or two-way regimes, pairing breadth forecasts with M16-MSE or low-drawdown M16-WLL (0.0126, positive in both extremes) offers safer exposure.
 
-**Next test.** Review extreme allocations before 09:00 and record both versions. Only fresh results can tell us whether manual adjustments help.
+**Next test.** Review extreme pre-09:00 allocations, log original and adjusted calls, and validate on fresh sessions.
 
 ### Team contributions and references
 
@@ -249,6 +249,6 @@ Production led on 67 earlier volatile bearish days (+0.166629 versus +0.153381).
 | 田哲宇 | Data alignment, tree ensembles and automation (M12, M16-MSE, M16-WLL) | 25% |
 | 趙晉廷 | Data preprocessing, baseline selection and report writing | 25% |
 
-[1] H.-T. Lin, NTU ML (2026), Final Project, pp. 1–4. [Data](https://final.html2026.csie.org/) and [TAIFEX](https://www.taifex.com.tw/). [2] Pedregosa et al., [scikit-learn](https://jmlr.org/papers/v12/pedregosa11a.html), JMLR 2011 (1.8.0), [NumPy](https://numpy.org/) 2.4.4 and [SciPy](https://scipy.org/) 1.17.1.
+[1] H.-T. Lin, NTU ML (2026), Final Project, pp. 1–4. [Contest data](https://final.html2026.csie.org/), [TWSE](https://www.twse.com.tw/)/[TPEx](https://www.tpex.org.tw/), [TAIFEX](https://www.taifex.com.tw/) and [Yahoo Finance](https://finance.yahoo.com/). [2] Pedregosa et al., [scikit-learn](https://jmlr.org/papers/v12/pedregosa11a.html), JMLR 2011 (1.8.0), [NumPy](https://numpy.org/) 2.4.4, [SciPy](https://scipy.org/) 1.17.1, [pandas](https://pandas.pydata.org/) 3.0.6.
 
-Chen & Guestrin, [XGBoost](https://doi.org/10.1145/2939672.2939785), 2016. Ke et al., [LightGBM](https://lightgbm.readthedocs.io/), 2017. Prokhorenkova et al., [CatBoost](https://catboost.ai/), 2018. Hochreiter & Schmidhuber, LSTM, Neural Computation 9 (1997). Rabiner, HMM tutorial, Proc. IEEE 77 (1989).
+Chen & Guestrin, [XGBoost](https://doi.org/10.1145/2939672.2939785) (3.2.0), KDD 2016. Ke et al., [LightGBM](https://lightgbm.readthedocs.io/) (4.7.0), NeurIPS 2017. Prokhorenkova et al., [CatBoost](https://catboost.ai/) (1.2.10), NeurIPS 2018. Hochreiter & Schmidhuber, LSTM, Neural Comp. 9 (1997). Rabiner, HMM, Proc. IEEE 77 (1989).
