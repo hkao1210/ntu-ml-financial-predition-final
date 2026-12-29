@@ -1,0 +1,237 @@
+<style>
+@page { size: A4; margin: 17mm 18mm 18mm; @bottom-left {content:"NTU    /    MACHINE LEARNING                                     FALL 2026";font:8pt DejaVu Sans;color:#517084} @bottom-right {content:counter(page) "   /   7";font:9pt DejaVu Sans;color:#517084} }
+img { width: 100%; height: auto; }
+@media print {
+  body { font: 10.5pt/1.29 "DejaVu Sans", sans-serif; color: #15293c; margin: 0; }
+  h1, h2, h3 { line-height: 1.15; color: #123d5c; margin: 10pt 0 6pt; }
+  h1 { font-size: 21pt; } h2 { font-size: 17pt; } h3 { font-size: 12pt; }
+  p { margin: 0 0 7pt; } table { width: 100%; border-collapse: collapse; font-size: 10pt; margin: 7pt 0; }
+  td, th { padding: 3pt; border-bottom: 0.5pt solid #bdcdd7; }
+  tr, table, h3 { break-inside: avoid; } a { color: #075c65; } code { font-size: 9.5pt; }
+}
+</style>
+
+# Calling Taiwan stocks before the open
+
+**台政胞交流會**   ·   NTU Machine Learning   ·   Final project survey   ·   December 2026
+
+**We recommend A + Plain for the contest objective.** It earned +0.237131 in replay, with 19 positive days out of 29. A estimates the share of stocks likely to rise. Plain ranks individual stocks by their probability of rising. The main caveat is that calling every stock down earned +0.187366 on its own.
+
+## 1. Problem and data
+
+We replayed each method on the same 50 stocks and 29 competition dates from November 16 to December 24 [1]. A correct call earns the absolute open-to-close return and a wrong call loses that amount. The contest sums daily averages. The team changed submissions during the contest, so the replay totals describe a single method used throughout and can differ from our official leaderboard score.
+
+For adjusted open o and close c, let r = (c − o) / o. A binary call y earns (2y − 1) × r. We report cumulative scores in decimal units. One basis point (bp) equals 0.0001. A 5% move therefore counts as much as ten 0.5% moves.
+
+
+
+### What we knew before the open
+
+We combined the organizer’s historical and daily archives by date and stock ID. The data start on January 2, 2020 and contain 100 stock series and a global market file [1]. We kept the 50 assigned IDs in template order. Each day required 50 binary predictions by 09:00 Taipei time.
+
+We rejected duplicate keys and excluded rows with missing or nonpositive adjusted open, high, low or close prices, including placeholder rows. A flat return counted as down for accuracy and contributed zero to the score. All 1,450 contest outcomes were available.
+
+
+### Three tests with different histories
+
+**Breadth models.** We fitted on the previous 504 eligible sessions. Historical tests refitted monthly. Contest parameters stayed frozen after November 13, while each new day’s features used only earlier dates. We excluded later price rows from evaluation. Training-only scaling and clipping prevented future values from setting the feature ranges. Revised historical snapshots can still differ from what was available before an actual deadline.
+
+**Linear and tree benchmarks.** We fitted on January 2, 2020 through August 12, 2026, then used August 13–November 13 (62 sessions) for selection and scaling. The short-window tree refitted daily. The pooled pipeline moved to weekly updates from November 30. We excluded holiday placeholders (−1), rebuilt adjusted prices from consecutive close ratios and recalculated indicators across file boundaries. Taiwan inputs ended at the previous close. US inputs used the latest completed session before the deadline.
+
+**Sequence and relative-strength tests.** These used daily refits for short replays. Their results help explain failure modes. Different training dates and update schedules prevent a controlled comparison across all three studies.
+
+<div style="break-before:page;page-break-before:always"></div>
+
+## 2. Machine learning approaches
+
+### Can a model pick stocks without forecasting the whole market?
+
+**Quantile logistic regression (M11).** A baseline trained on standardized price and index levels with L2 logistic regression (C = 0.01) almost stopped predicting rises as indices moved beyond their training range. We mapped each input to a normal distribution using 1,000 training quantiles and fitted a new logistic model (C = 0.001) to predict returns above the daily median. A probability above 0.5 triggered an up call. This restored roughly 26 up calls per day, although beating peers can still mean losing money.
+
+**Rolling XGBoost (M08).** To adapt quickly, we fitted 60 depth-two trees to returns minus the daily mean over the previous 20 sessions. We used 19 lagged stock features, a ten-session weight half-life, learning rate 0.05, minimum child weight 30 and L2 penalty 10. A positive forecast meant up. Shared market variables can identify individual dates in such a small sample. Removing them raised the reported daily score from −4.68 to +16.34 bp.
+
+### Can a longer history capture reversals?
+
+**Pooled trees (M12).** We predicted returns under squared loss from 32 inputs covering prices, volume, flows, technical indicators and global markets. Indicators included RSI and ATR (14), SMA (30), Bollinger bands (5, two standard deviations) and MACD (12, 26, 9). We scaled model outputs using validation dispersion and combined LightGBM, CatBoost and XGBoost with weights 0.45, 0.35 and 0.20. LightGBM averaged uniform and 504-session half-life fits.
+
+Each branch averaged seeds 42, 101, 202, 303 and 404. LightGBM used 200 rounds, 15 leaves and 50 minimum observations per leaf. CatBoost used 400 rounds, depth 5 and L2 of 10. Both used learning rate 0.03. XGBoost used the ten highest-gain features, 210 rounds, depth 6 and learning rate 0.0583. We standardized predictions across stocks and subtracted 0.35 times a reversal signal based on normalized ATR, upper wick and prior return. Positive scores triggered up calls.
+
+**Overnight extension (M16).** A futures move is common to all names. We multiplied the overnight Taiwan index futures return by each stock’s trailing 60-day market beta, clipped to [−1, 3]. We added this interaction, overnight returns, standardized prior shocks and relative returns. Reversal weights were 0.5, 0.3 and 0.2 respectively for volatility, wick and prior return. We compared squared loss with binary log loss weighted by absolute return clipped to [0.0001, 0.10].
+
+
+### Why we excluded the regime selector
+
+The selector switched to M19 when volatility rose, futures weakened and M19 called at most 15 stocks up. This could limit losses during persistent declines. We found two disputed totals. The regime selector’s daily entries sum to +0.1952 against +0.1896 reported. The panic model M19 sums to −0.0066 against +0.0030. Both gaps exceed the rounding allowance of 0.0015. Original prediction files would resolve them.
+
+<div style="break-before:page;page-break-before:always"></div>
+
+## 2. Machine learning approaches continued
+
+### Can recent sequences improve timing?
+
+We trained an LSTM on ten-session sequences and tested a hybrid with a three-state filtered hidden Markov model. The hybrid earned 99.25 bp per day on November 9–13. Across October 1–November 13 it earned only 9.42 bp, behind the rolling stock mean at 21.79 bp. It then lost 107.88 bp per day on November 16–20. A short winning streak gave little guidance about the following week.
+
+### Can we separate relative strength from market exposure?
+
+We trained classifiers to beat the daily median, weighting recent observations and larger deviations more heavily. We standardized stock logits across names each day and added 0.40 times a clipped logistic market forecast. We subtracted 0.30 times the mean standardized upper shadow, prior close-to-close return and ATR, then called positive scores up.
+
+A nine-setting search on the second half of 2024 through 2025 raised the ensemble from 9.95 bp per day for stock ranking alone to 11.35 with the market term and 11.41 with both terms. The reversal adjustment contributed just 0.06 bp. We therefore tested the market and stock decisions separately in our final comparison.
+
+### Inputs for the six breadth and ranking combinations
+
+
+
+**Stock features.** We asked how each stock compared with its peers. From the previous five completed sessions, we calculated seven measures and ranked each across eligible stocks.
+
+| Signal | Calculation |
+| --- | --- |
+| Recent returns | Last intraday return and five-day mean intraday return, ranked separately |
+| Daily range | Previous high minus low, divided by open |
+| Volume surprise | Log of last volume divided by mean positive volume over the prior four sessions |
+| Foreign flow | Foreign net shares divided by trading volume |
+| Upper wick | High minus the larger of open and close, divided by open |
+| Wick after a gain | Upper wick times the positive part of the last intraday return |
+
+For rank *j* among *n* eligible names from the 100-stock universe, we used (j − 0.5) / n − 0.5 and averaged ties. Missing volume or flow inputs mapped to zero. A stock lacking a complete price history received no individual adjustment. The return ridge used all eligible names. The two logistic stock classifiers trained on assigned names only.
+
+
+
+
+For the assigned stocks, we use the latest mean intraday return, its 3-, 10- and 30-day averages, five-day declining share, 20-day mean absolute market return floored at 0.4%, latest median opening gap, its five-day mean and five-day mean median upper wick. Individual gaps are clipped to ±15% before aggregation.
+
+We add TAIEX log returns over 1, 5 and 20 sessions and log drawdown from its 20-day peak, KOSPI log returns over 1 and 5 sessions, one-period log changes in Nasdaq, S&P 500 and VIX, and log VIX relative to its 60-reading median. We use positive index levels strictly before the target date. Each market feature is clipped at its training 1st and 99th percentiles.
+
+<div style="break-before:page;page-break-before:always"></div>
+
+## 2. How we turn a forecast into 50 calls
+
+**Two market models.** Production uses ridge regression to forecast breadth, the fraction of assigned stocks closing above their opening prices. A predicts the class of the day’s average return. A selloff is at most −1%, a rally at least +1%, and a neutral day lies within ±0.25%. The two gaps between those ranges are moderate declines and advances. Multiply each class probability by the average rising share observed in that class during training. Adding the five products gives expected breadth *b*.
+
+**Three stock rankings.** Plain ranks by estimated probability of a rise. B weights training observations by absolute return divided by its training mean to emphasize costly errors.
+
+Production fits a ridge model to each stock’s return minus its day’s pooled mean. We center its predictions across available assigned stocks and scale their spread to match a parallel ridge fitted to demeaned binary outcomes. Plain and B assign those same adjustment values in their preferred order. Their highest-ranked stock gets the largest adjustment. Thus only the stock identities change when we switch rankers.
+
+### One decision rule for all six combinations
+
+**Call up if b − τ + stock adjustment > 0.** Otherwise call down. The cutoff τ is halfway between 50% and training mean breadth. It was 47.10% in the contest. There is no quota. Even a small shift can move many stocks across zero when their individual adjustments are small.
+
+### December 18 in practice
+
+| Approach | Estimated breadth | Up calls | Correct / 50 | Score |
+| --- | ---: | ---: | ---: | ---: |
+| Production | 48.83% | 44 | 17 | −0.008533 |
+| A | 45.83% | 10 | 39 | +0.019456 |
+| A + Plain | 45.83% | 10 | 41 | +0.023033 |
+
+Only 11 stocks rose. Production started each stock 1.73 percentage points above the cutoff. A started each stock 1.27 points below it. That three-point swing reduced up calls from 44 to ten. Plain then chose a different set of ten and increased the number of correctly identified risers from five to six.
+
+
+### Training and computation
+
+All six approaches use standardized linear models [2]. Ridge penalties equal 0.25 times the training row count. The stock scaling factor is the ratio of the binary and return models’ within-day root mean square deviations. A uses multinomial logistic regression. Plain and B use binary logistic regression on the assigned stocks. All logistic fits use L2 regularization, C = 0.01 and up to 500 iterations. B weights each example by |r| divided by training mean |r|.
+
+The direct model is easiest to audit. A adds five class probabilities and Plain adds one stock classifier. With *n* stocks, scoring grows linearly and sorting takes O(n log n). We would track rally recall, selloff losses and the effect of manual decisions separately before expanding use.
+
+### When to review the allocation
+
+We held production’s forecasts and ordering fixed and changed only how many stocks received up calls. On the 12 days its market forecast was wrong, rounding expected breadth times 50 won eight days and earned +0.015990. The usual rule won one and lost 0.094435. Over all 29 days the conservative rule earned only +0.050171 versus +0.170253. It surrendered substantial gains when the forecast was right.
+
+<div style="break-before:page;page-break-before:always"></div>
+
+## 3. Results and model selection
+
+**A + Plain earned the highest contest score and won the most days.** Production led the earlier test. We compare models within each window because the two periods differ in length and volatility.
+
+![Comparison of six approaches on pre-contest and contest scores](report_figures/experiments.svg)
+
+**Figure 1.** Cumulative scores on 208 pre-contest days in 2026 and 29 contest days. The lower three rows replace direct breadth regression with A. That change helped every stock ranker during the contest.
+
+### Contest performance
+
+| Approach | Score | Wins / 29 | Accuracy | Drawdown | Top-five hits |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Production | +0.170253 | 15 | 55.86% | 0.036500 | 79/145 |
+| Plain | +0.155580 | 15 | 54.90% | 0.034435 | 82/145 |
+| B | +0.165972 | 15 | 56.28% | 0.034393 | 76/145 |
+| A | +0.227666 | 17 | 60.97% | 0.020763 | 86/145 |
+| **A + Plain** | **+0.237131** | **19** | 60.55% | 0.020763 | 88/145 |
+| A + B | +0.232783 | 16 | **61.24%** | 0.020763 | **89/145** |
+
+Wins are positive days. Accuracy covers all 1,450 calls. Drawdown is the largest drop from a running peak of cumulative score, starting at zero. We identified each day’s five largest absolute moves after scoring and counted correct calls on those stocks.
+
+
+### What changed the outcome?
+
+Switching from production to A added 0.057413 of the 0.066878 improvement. Plain then added 0.009465. With direct breadth regression, Plain instead cost 0.014673. The market forecast determines where the cutoff falls and which ranking mistakes matter.
+
+A + B got more calls and more large moves right than A + Plain. It still earned less because the size of each mistake matters. On December 9 production got 26 calls right but missed gains of 12.16% and 8.00% in 2345 and 8069. Correcting those two calls alone would have changed −0.005440 into approximately +0.002625.
+
+<div style="break-before:page;page-break-before:always"></div>
+
+## 3. What survived a change of market?
+
+### Independent benchmarks on the same 29 dates
+
+| Pipeline | Aug 13–Nov 13 | Nov 16–Dec 24 | Main trade-off |
+|---|---:|---:|---|
+| Raw logistic (M01) | −0.0373 | +0.1902 | Just 0.1 up calls per day in contest |
+| Quantile logistic (M11) | +0.1070 | +0.0265 | Stable exposure, weak timing |
+| Rolling trees (M08) | +0.0491 | +0.0474 | Fast adaptation, little history |
+| Pooled trees (M12) | +0.1650 | +0.0968 | Diversification, more fitting cost |
+| Overnight M16, squared loss | +0.1969 | +0.1024 | Depends on timely futures data |
+| Overnight M16, weighted loss | +0.2106 | +0.0885 | Better validation, weaker replay |
+
+These cumulative scores use the team experiment log’s precision. M01 beat every tree in the contest despite losing in validation. M16’s weighted loss also reversed its lead. The research question is whether a model can change exposure at the right time.
+
+### One rally can change the winner
+
+On November 16–27 weighted CatBoost beat always down by 23.53 bp per day. On November 23 it called all 50 stocks up, gaining 505.03 bp relative to always down. Excluding that date as a sensitivity check reverses the result to 121.25 versus 151.23 bp per day. The model made identical calls across all stocks on 11 of 12 dates through December 1.
+
+On November 16–December 4 the relative-strength CatBoost won 11 of 15 days, versus nine for always down. Yet it averaged 62.87 versus 94.84 bp per day. More frequent wins did not compensate for smaller gains. The sequence and relative-strength runs end too early for inclusion in the full-period ranking.
+
+### What the team submitted
+
+The mixed submission log reports about +0.0300 across 29 days. Summing the printed daily results gives +0.0302, consistent with rounding. This is a team record, pending verification against the official export. The +0.237131 replay assumes A + Plain every day.
+
+### Where the final pair gained ground
+
+| Realized move | Days | Production | A + Plain | Always down |
+| --- | ---: | ---: | ---: | ---: |
+| Selloff | 13 | +0.140115 | +0.261542 | +0.318670 |
+| Rally | 7 | +0.054145 | −0.011077 | −0.136098 |
+| Other | 9 | −0.024008 | −0.013335 | +0.004794 |
+| **Total** | **29** | **+0.170253** | **+0.237131** | **+0.187366** |
+
+
+The replay lead of 0.066878 over production had a descriptive 95% interval of −0.0122 to +0.1513 (paired circular bootstrap, five-day blocks, 20,000 draws, seed 20261228). This resampling measures sensitivity to dates and cannot remove model selection bias.
+
+<div style="break-before:page;page-break-before:always"></div>
+
+## 4. Final recommendation and limits
+
+**Choose A + Plain for the contest.** It had a smaller drawdown than production. Its weakness is a broad rally. On December 21 it called all 50 down, 35 rose and it lost 0.010433.
+
+![Cumulative scores for A + Plain, production and always down](report_figures/trajectory.svg)
+
+**Figure 2.** Cumulative scores from November 16 through December 24.
+
+A + Plain beat always down by 0.049765, largely by limiting losses on rebounds. Relative to production it gained 0.121427 on selloffs and gave back 0.054549 elsewhere. Averaging the rally and selloff daily means with equal weight gives **92.68 basis points for A + Plain and 92.57 for production**. The lead nearly disappears.
+
+
+A + Plain called 384 stocks up versus production’s 742. Market exposure earned +0.243387 and stock selection cost 0.006256. For k up calls and daily mean return m, exposure contributes (2k/50 − 1)m. Selection is the remainder. Plain reduced A’s selection loss from 0.015721.
+
+Production led on 67 earlier volatile bearish days (+0.166629 versus +0.153381). We had seen 28 contest outcomes by model selection. On the remaining day, December 24, A + Plain called two up against 25 rises and lost 0.005519. One fresh day cannot settle the comparison.
+
+**Next test.** Before 09:00, flag extreme allocations from near-neutral forecasts. Record any manual change and score both versions on fresh days.
+
+## 5. Team workload and references
+
+| Member | Responsibilities | Share |
+|---|---|---|
+| Daniel | &nbsp; | &nbsp; |
+| Howard | &nbsp; | &nbsp; |
+| &nbsp; | &nbsp; | &nbsp; |
+
+[1] H.-T. Lin, NTU ML (2026), Final Project, pp. 1–4. [Data](https://final.html2026.csie.org/) and [TAIFEX](https://www.taifex.com.tw/). [2] Pedregosa et al., [scikit-learn](https://jmlr.org/papers/v12/pedregosa11a.html), JMLR 2011 (1.8.0), [NumPy](https://numpy.org/) 2.4.4 and [SciPy](https://scipy.org/) 1.17.1.
+
+Chen & Guestrin, [XGBoost](https://doi.org/10.1145/2939672.2939785), 2016. Ke et al., [LightGBM](https://lightgbm.readthedocs.io/), 2017. Prokhorenkova et al., [CatBoost](https://catboost.ai/), 2018. Hochreiter & Schmidhuber, LSTM, Neural Computation 9 (1997). Rabiner, HMM tutorial, Proc. IEEE 77 (1989).

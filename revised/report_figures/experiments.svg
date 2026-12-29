@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="377" viewBox="0 0 1000 377" role="img"><title>Cumulative score by model within each evaluation period</title><rect width="100%" height="100%" fill="white"/><text x="184" y="26" fill="#15334b" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="22" text-anchor="start">Pre-contest · 208 days</text>
+<path d="M184,53 L184,336" stroke="#cedbe2" stroke-width="1.5" stroke-dasharray="none" fill="none"/>
+<text x="184" y="362" fill="#627485" font-family="DejaVu Sans, sans-serif" font-weight="400" font-size="18" text-anchor="middle">0.00</text>
+<path d="M237,53 L237,336" stroke="#cedbe2" stroke-width="1.5" stroke-dasharray="none" fill="none"/>
+<text x="237" y="362" fill="#627485" font-family="DejaVu Sans, sans-serif" font-weight="400" font-size="18" text-anchor="middle">0.05</text>
+<path d="M290,53 L290,336" stroke="#cedbe2" stroke-width="1.5" stroke-dasharray="none" fill="none"/>
+<text x="290" y="362" fill="#627485" font-family="DejaVu Sans, sans-serif" font-weight="400" font-size="18" text-anchor="middle">0.10</text>
+<path d="M343,53 L343,336" stroke="#cedbe2" stroke-width="1.5" stroke-dasharray="none" fill="none"/>
+<text x="343" y="362" fill="#627485" font-family="DejaVu Sans, sans-serif" font-weight="400" font-size="18" text-anchor="middle">0.15</text>
+<path d="M396,53 L396,336" stroke="#cedbe2" stroke-width="1.5" stroke-dasharray="none" fill="none"/>
+<text x="396" y="362" fill="#627485" font-family="DejaVu Sans, sans-serif" font-weight="400" font-size="18" text-anchor="middle">0.20</text>
+<path d="M449,53 L449,336" stroke="#cedbe2" stroke-width="1.5" stroke-dasharray="none" fill="none"/>
+<text x="449" y="362" fill="#627485" font-family="DejaVu Sans, sans-serif" font-weight="400" font-size="18" text-anchor="middle">0.25</text>
+<text x="8" y="83" fill="#15334b" font-family="DejaVu Sans, sans-serif" font-weight="400" font-size="22" text-anchor="start">Production</text>
+<rect x="184" y="66" width="244.88" height="20" rx="3" fill="#be4c25"/>
+<text x="438.8795007725505" y="83" fill="#be4c25" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="20" text-anchor="start">0.2310</text>
+<text x="8" y="130" fill="#15334b" font-family="DejaVu Sans, sans-serif" font-weight="400" font-size="22" text-anchor="start">Plain</text>
+<rect x="184" y="113" width="226.03" height="20" rx="3" fill="#71899a"/>
+<text x="420.0333674117014" y="130" fill="#15334b" font-family="DejaVu Sans, sans-serif" font-weight="400" font-size="20" text-anchor="start">0.2132</text>
+<text x="8" y="177" fill="#15334b" font-family="DejaVu Sans, sans-serif" font-weight="400" font-size="22" text-anchor="start">B</text>
+<rect x="184" y="160" width="234.73" height="20" rx="3" fill="#71899a"/>
+<text x="428.73053274399837" y="177" fill="#15334b" font-family="DejaVu Sans, sans-serif" font-weight="400" font-size="20" text-anchor="start">0.2214</text>
+<text x="8" y="224" fill="#15334b" font-family="DejaVu Sans, sans-serif" font-weight="400" font-size="22" text-anchor="start">A</text>
+<rect x="184" y="207" width="232.39" height="20" rx="3" fill="#71899a"/>
+<text x="426.39308648029305" y="224" fill="#15334b" font-family="DejaVu Sans, sans-serif" font-weight="400" font-size="20" text-anchor="start">0.2192</text>
+<text x="8" y="271" fill="#007269" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="22" text-anchor="start">A + Plain</text>
+<rect x="184" y="254" width="224.73" height="20" rx="3" fill="#007269"/>
+<text x="418.73432983244726" y="271" fill="#007269" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="20" text-anchor="start">0.2120</text>
+<text x="8" y="318" fill="#15334b" font-family="DejaVu Sans, sans-serif" font-weight="400" font-size="22" text-anchor="start">A + B</text>
+<rect x="184" y="301" width="226.51" height="20" rx="3" fill="#71899a"/>
+<text x="420.5098412863832" y="318" fill="#15334b" font-family="DejaVu Sans, sans-serif" font-weight="400" font-size="20" text-anchor="start">0.2137</text>
+<text x="593" y="26" fill="#15334b" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="22" text-anchor="start">Contest · 29 days</text>
+<path d="M593,53 L593,336" stroke="#cedbe2" stroke-width="1.5" stroke-dasharray="none" fill="none"/>
+<text x="593" y="362" fill="#627485" font-family="DejaVu Sans, sans-serif" font-weight="400" font-size="18" text-anchor="middle">0.00</text>
+<path d="M646,53 L646,336" stroke="#cedbe2" stroke-width="1.5" stroke-dasharray="none" fill="none"/>
+<text x="646" y="362" fill="#627485" font-family="DejaVu Sans, sans-serif" font-weight="400" font-size="18" text-anchor="middle">0.05</text>
+<path d="M699,53 L699,336" stroke="#cedbe2" stroke-width="1.5" stroke-dasharray="none" fill="none"/>
+<text x="699" y="362" fill="#627485" font-family="DejaVu Sans, sans-serif" font-weight="400" font-size="18" text-anchor="middle">0.10</text>
+<path d="M752,53 L752,336" stroke="#cedbe2" stroke-width="1.5" stroke-dasharray="none" fill="none"/>
+<text x="752" y="362" fill="#627485" font-family="DejaVu Sans, sans-serif" font-weight="400" font-size="18" text-anchor="middle">0.15</text>
+<path d="M805,53 L805,336" stroke="#cedbe2" stroke-width="1.5" stroke-dasharray="none" fill="none"/>
+<text x="805" y="362" fill="#627485" font-family="DejaVu Sans, sans-serif" font-weight="400" font-size="18" text-anchor="middle">0.20</text>
+<path d="M858,53 L858,336" stroke="#cedbe2" stroke-width="1.5" stroke-dasharray="none" fill="none"/>
+<text x="858" y="362" fill="#627485" font-family="DejaVu Sans, sans-serif" font-weight="400" font-size="18" text-anchor="middle">0.25</text>
+<rect x="593" y="66" width="180.47" height="20" rx="3" fill="#be4c25"/>
+<text x="783.467910301864" y="83" fill="#be4c25" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="20" text-anchor="start">0.1703</text>
+<rect x="593" y="113" width="164.91" height="20" rx="3" fill="#71899a"/>
+<text x="767.9144174549776" y="130" fill="#15334b" font-family="DejaVu Sans, sans-serif" font-weight="400" font-size="20" text-anchor="start">0.1556</text>
+<rect x="593" y="160" width="175.93" height="20" rx="3" fill="#71899a"/>
+<text x="778.9301857096596" y="177" fill="#15334b" font-family="DejaVu Sans, sans-serif" font-weight="400" font-size="20" text-anchor="start">0.1660</text>
+<rect x="593" y="207" width="241.33" height="20" rx="3" fill="#71899a"/>
+<text x="844.3254518706237" y="224" fill="#15334b" font-family="DejaVu Sans, sans-serif" font-weight="400" font-size="20" text-anchor="start">0.2277</text>
+<rect x="593" y="254" width="251.36" height="20" rx="3" fill="#007269"/>
+<text x="854.3585427252135" y="271" fill="#007269" font-family="DejaVu Sans, sans-serif" font-weight="700" font-size="20" text-anchor="start">0.2371</text>
+<rect x="593" y="301" width="246.75" height="20" rx="3" fill="#71899a"/>
+<text x="849.7501627774268" y="318" fill="#15334b" font-family="DejaVu Sans, sans-serif" font-weight="400" font-size="20" text-anchor="start">0.2328</text></svg>
